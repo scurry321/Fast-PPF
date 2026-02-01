@@ -1,13 +1,17 @@
-#pragma once
 #include "pclFunction.h"
 
 using namespace std;
 using namespace pcl;
 
 void CustomVisualizer::init() {
-	viewer->setBackgroundColor(0, 0, 0);
-	viewer->addCoordinateSystem(0.05);
-	viewer->initCameraParameters();
+	if (!no_gui_mode) {
+		createViewer();
+		if (viewer) {
+			viewer->setBackgroundColor(0, 0, 0);
+			viewer->addCoordinateSystem(0.05);
+			viewer->initCameraParameters();
+		}
+	}
 }
 
 /**

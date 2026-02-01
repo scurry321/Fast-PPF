@@ -11,9 +11,13 @@ void DescriptorPPF::setModelPath(std::string model_path_)
 }
 
 bool DescriptorPPF::loadModel() {
-	customViewer.init();
+	if (!no_gui_mode) {
+		customViewer.init();
+	}
 	std::cout << "Step 1: Load STL file and perform point sampling from each view" << std::endl;
-	std::getchar();
+	if (!no_gui_mode) {
+		std::getchar();
+	}
 	std::string file_extension = model_filename_.substr(model_filename_.find_last_of('.'));
 	if (file_extension == ".stl" || file_extension == ".STL")
 	{
@@ -67,20 +71,24 @@ bool DescriptorPPF::loadModel() {
 		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_xyz_HPR(new pcl::PointCloud<pcl::PointXYZ>());
 		HPR(model_sampling, camera_pos[i], 3, cloud_xyz_HPR); //calculate from i view with HPR
 
-		customViewer.viewer->removeAllShapes();
-		customViewer.viewer->removeAllPointClouds();
-		customViewer.viewer->addPointCloud(cloud_xyz_HPR);
-		std::getchar();
+		if (!no_gui_mode) {
+			customViewer.viewer->removeAllShapes();
+			customViewer.viewer->removeAllPointClouds();
+			customViewer.viewer->addPointCloud(cloud_xyz_HPR);
+			std::getchar();
+		}
 
 		*model += *cloud_xyz_HPR;//combine
 
 	}
 
 	std::cout << "Assemble all viewpoints...";
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloud(model);
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloud(model);
+		std::getchar();
+	}
 
 	// ------- centering the model ----------------
 	Eigen::Vector3d sum_of_pos = Eigen::Vector3d::Zero();
@@ -93,10 +101,12 @@ bool DescriptorPPF::loadModel() {
 	pcl::transformPointCloud(*model, *model, Eigen::Vector3f(0, 0, 0), Eigen::Quaternionf(0.7071, 0, -0.7071, 0));
 
 	std::cout << "Centering Model...\n";
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloud(model);
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloud(model);
+		std::getchar();
+	}
 
 	
 
@@ -186,11 +196,13 @@ void DescriptorPPF::_3D_Matching()
 	mtx.unlock();
 	pcl::visualization::PointCloudColorHandlerRGBField<pcl::PointXYZRGB> rgb(colored_scene);
 
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
-	customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
+		customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
+		std::getchar();
+	}
 
 	// --------------------------------------------  Preprocess--------------------------------------------------------------
 	std::cout << "Step 4: Remove background\n";
@@ -205,10 +217,12 @@ void DescriptorPPF::_3D_Matching()
 		std::cout << "No point left in scene. Skipping this frame ..." << std::endl;
 		return;
 	}
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloud(scene);
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloud(scene);
+		std::getchar();
+	}
 
 
 	// -----------------------------------------Voxel grid ------------------------------------------------------
@@ -231,10 +245,12 @@ void DescriptorPPF::_3D_Matching()
 	cout << "Voxel-grid filtered in " << tt.toc() << " mseconds..." << std::endl;
 
 	
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloud(scene_keypoints);
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloud(scene_keypoints);
+		std::getchar();
+	}
 
 	// -----------------------------------------Normals ------------------------------------------------------
 	tt.tic();
@@ -252,10 +268,12 @@ void DescriptorPPF::_3D_Matching()
 
 	pcl::concatenateFields(*scene_keypoints, *normals, *scene_keypoints_with_normals);
 	cout << "Calculated normals in " << tt.toc() << " mseconds..." << std::endl;
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
-	customViewer.viewer->addPointCloudNormals<pcl::PointNormal, pcl::PointNormal>(scene_keypoints_with_normals, scene_keypoints_with_normals, 1, 0.005, "scene_keypoints_with_normals");
-	std::getchar();
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
+		customViewer.viewer->addPointCloudNormals<pcl::PointNormal, pcl::PointNormal>(scene_keypoints_with_normals, scene_keypoints_with_normals, 1, 0.005, "scene_keypoints_with_normals");
+		std::getchar();
+	}
 
 	
 	// -------------------------------------------------PPF ---------------------------------------------
@@ -273,56 +291,59 @@ void DescriptorPPF::_3D_Matching()
 	typename pcl::MyPPFRegistration<pcl::PointNormal, pcl::PointNormal>::PoseWithVotesList results;
 	ppf_registration.computeFinalPoses(results);
 	cout << "PPF Scene Calculation in " << tt.toc() << " mseconds..." << std::endl;
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
 	
-	customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
-	customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
-	//Draw new Matched model-scene
-	for (size_t results_i = 0; results_i < results.size(); ++results_i)
-	{
-		// Generates clouds for each instances found
-		pcl::PointCloud<pcl::PointXYZ>::Ptr instance(new pcl::PointCloud<pcl::PointXYZ>());
-		pcl::transformPointCloud(*model_keypoints, *instance, results[results_i].pose);
-		std::stringstream ss_instance;
-		ss_instance << "instance_" << results_i;
-
-		CloudStyle clusterStyle = style_green;
-		pcl::visualization::PointCloudColorHandlerCustom<pcl::PointXYZ> instance_color_handler(instance, clusterStyle.r, clusterStyle.g, clusterStyle.b);
-		customViewer.viewer->addPointCloud(instance, instance_color_handler, ss_instance.str());
-		customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, clusterStyle.size, ss_instance.str());
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
 		
-		Eigen::Matrix4f transform = results[results_i].pose.matrix();
-		pcl::PointCloud<pcl::PointXYZ> Oz;
-		Oz.push_back(pcl::PointXYZ(0, 0, 0));
-		Oz.push_back(pcl::PointXYZ(0, 0, 0.05));
-		pcl::transformPointCloud(Oz, Oz, transform);
-		if (Oz[1].z - Oz[0].z < 0)
+		customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
+		customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
+		//Draw new Matched model-scene
+		for (size_t results_i = 0; results_i < results.size(); ++results_i)
 		{
-			Eigen::Matrix4f rotx180;
-			rotx180 << 1, 0, 0, 0,
-				0, -1, 0, 0,
-				0, 0, -1, 0,
-				0, 0, 0, 1;
-			transform = transform * rotx180;
+			// Generates clouds for each instances found
+			pcl::PointCloud<pcl::PointXYZ>::Ptr instance(new pcl::PointCloud<pcl::PointXYZ>());
+			pcl::transformPointCloud(*model_keypoints, *instance, results[results_i].pose);
+			std::stringstream ss_instance;
+			ss_instance << "instance_" << results_i;
+
+			CloudStyle clusterStyle = style_green;
+			pcl::visualization::PointCloudColorHandlerCustom<pcl::PointXYZ> instance_color_handler(instance, clusterStyle.r, clusterStyle.g, clusterStyle.b);
+			customViewer.viewer->addPointCloud(instance, instance_color_handler, ss_instance.str());
+			customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, clusterStyle.size, ss_instance.str());
+			
+			Eigen::Matrix4f transform = results[results_i].pose.matrix();
+			pcl::PointCloud<pcl::PointXYZ> Oz;
+			Oz.push_back(pcl::PointXYZ(0, 0, 0));
+			Oz.push_back(pcl::PointXYZ(0, 0, 0.05));
+			pcl::transformPointCloud(Oz, Oz, transform);
+			if (Oz[1].z - Oz[0].z < 0)
+			{
+				Eigen::Matrix4f rotx180;
+				rotx180 << 1, 0, 0, 0,
+					0, -1, 0, 0,
+					0, 0, -1, 0,
+					0, 0, 0, 1;
+				transform = transform * rotx180;
+			}
+
+
+			pcl::PointCloud<pcl::PointXYZ> Oxyz;
+			Oxyz.push_back(pcl::PointXYZ(0, 0, 0));
+			Oxyz.push_back(pcl::PointXYZ(0.05, 0, 0));
+			Oxyz.push_back(pcl::PointXYZ(0, 0.05, 0));
+			Oxyz.push_back(pcl::PointXYZ(0, 0, 0.05));
+			pcl::transformPointCloud(Oxyz, Oxyz, transform);
+
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[1], 255, 0, 0, ss_instance.str() + "x");
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[2], 0, 255, 0, ss_instance.str() + "y");
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[3], 0, 0, 255, ss_instance.str() + "z");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "x");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "y");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "z");
 		}
-
-
-		pcl::PointCloud<pcl::PointXYZ> Oxyz;
-		Oxyz.push_back(pcl::PointXYZ(0, 0, 0));
-		Oxyz.push_back(pcl::PointXYZ(0.05, 0, 0));
-		Oxyz.push_back(pcl::PointXYZ(0, 0.05, 0));
-		Oxyz.push_back(pcl::PointXYZ(0, 0, 0.05));
-		pcl::transformPointCloud(Oxyz, Oxyz, transform);
-
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[1], 255, 0, 0, ss_instance.str() + "x");
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[2], 0, 255, 0, ss_instance.str() + "y");
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[3], 0, 0, 255, ss_instance.str() + "z");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "x");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "y");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "z");
+		std::getchar();
 	}
-	std::getchar();
 
 	// -------------------------------------- Pose Verification ------------------------------------------------
 	// Verify poses for filtering out outliers and obtaining more precise results
@@ -331,56 +352,59 @@ void DescriptorPPF::_3D_Matching()
 	typename pcl::MyPPFRegistration<pcl::PointNormal, pcl::PointNormal>::PoseWithVotesList verified_results;
     ppf_registration.verifyPoses (results, verified_results);
 	cout << "Pose Verification in " << tt.toc() << " mseconds..." << std::endl;
-	customViewer.viewer->removeAllShapes();
-	customViewer.viewer->removeAllPointClouds();
 	
-	customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
-	customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
-	//Draw new Matched model-scene
-	for (size_t results_i = 0; results_i < verified_results.size(); ++results_i)
-	{
-		// Generates clouds for each instances found
-		pcl::PointCloud<pcl::PointXYZ>::Ptr instance(new pcl::PointCloud<pcl::PointXYZ>());
-		pcl::transformPointCloud(*model_keypoints, *instance, verified_results[results_i].pose);
-		std::stringstream ss_instance;
-		ss_instance << "instance_" << results_i;
-
-		CloudStyle clusterStyle = style_green;
-		pcl::visualization::PointCloudColorHandlerCustom<pcl::PointXYZ> instance_color_handler(instance, clusterStyle.r, clusterStyle.g, clusterStyle.b);
-		customViewer.viewer->addPointCloud(instance, instance_color_handler, ss_instance.str());
-		customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, clusterStyle.size, ss_instance.str());
+	if (!no_gui_mode) {
+		customViewer.viewer->removeAllShapes();
+		customViewer.viewer->removeAllPointClouds();
 		
-		Eigen::Matrix4f transform = verified_results[results_i].pose.matrix();
-		pcl::PointCloud<pcl::PointXYZ> Oz;
-		Oz.push_back(pcl::PointXYZ(0, 0, 0));
-		Oz.push_back(pcl::PointXYZ(0, 0, 0.05));
-		pcl::transformPointCloud(Oz, Oz, transform);
-		if (Oz[1].z - Oz[0].z < 0)
+		customViewer.viewer->addPointCloud<pcl::PointXYZRGB>(colored_scene, rgb, "colored_scene");
+		customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "colored_scene");
+		//Draw new Matched model-scene
+		for (size_t results_i = 0; results_i < verified_results.size(); ++results_i)
 		{
-			Eigen::Matrix4f rotx180;
-			rotx180 << 1, 0, 0, 0,
-				0, -1, 0, 0,
-				0, 0, -1, 0,
-				0, 0, 0, 1;
-			transform = transform * rotx180;
+			// Generates clouds for each instances found
+			pcl::PointCloud<pcl::PointXYZ>::Ptr instance(new pcl::PointCloud<pcl::PointXYZ>());
+			pcl::transformPointCloud(*model_keypoints, *instance, verified_results[results_i].pose);
+			std::stringstream ss_instance;
+			ss_instance << "instance_" << results_i;
+
+			CloudStyle clusterStyle = style_green;
+			pcl::visualization::PointCloudColorHandlerCustom<pcl::PointXYZ> instance_color_handler(instance, clusterStyle.r, clusterStyle.g, clusterStyle.b);
+			customViewer.viewer->addPointCloud(instance, instance_color_handler, ss_instance.str());
+			customViewer.viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, clusterStyle.size, ss_instance.str());
+			
+			Eigen::Matrix4f transform = verified_results[results_i].pose.matrix();
+			pcl::PointCloud<pcl::PointXYZ> Oz;
+			Oz.push_back(pcl::PointXYZ(0, 0, 0));
+			Oz.push_back(pcl::PointXYZ(0, 0, 0.05));
+			pcl::transformPointCloud(Oz, Oz, transform);
+			if (Oz[1].z - Oz[0].z < 0)
+			{
+				Eigen::Matrix4f rotx180;
+				rotx180 << 1, 0, 0, 0,
+					0, -1, 0, 0,
+					0, 0, -1, 0,
+					0, 0, 0, 1;
+				transform = transform * rotx180;
+			}
+
+
+			pcl::PointCloud<pcl::PointXYZ> Oxyz;
+			Oxyz.push_back(pcl::PointXYZ(0, 0, 0));
+			Oxyz.push_back(pcl::PointXYZ(0.05, 0, 0));
+			Oxyz.push_back(pcl::PointXYZ(0, 0.05, 0));
+			Oxyz.push_back(pcl::PointXYZ(0, 0, 0.05));
+			pcl::transformPointCloud(Oxyz, Oxyz, transform);
+
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[1], 255, 0, 0, ss_instance.str() + "x");
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[2], 0, 255, 0, ss_instance.str() + "y");
+			customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[3], 0, 0, 255, ss_instance.str() + "z");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "x");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "y");
+			customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "z");
 		}
-
-
-		pcl::PointCloud<pcl::PointXYZ> Oxyz;
-		Oxyz.push_back(pcl::PointXYZ(0, 0, 0));
-		Oxyz.push_back(pcl::PointXYZ(0.05, 0, 0));
-		Oxyz.push_back(pcl::PointXYZ(0, 0.05, 0));
-		Oxyz.push_back(pcl::PointXYZ(0, 0, 0.05));
-		pcl::transformPointCloud(Oxyz, Oxyz, transform);
-
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[1], 255, 0, 0, ss_instance.str() + "x");
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[2], 0, 255, 0, ss_instance.str() + "y");
-		customViewer.viewer->addLine<pcl::PointXYZ, pcl::PointXYZ>(Oxyz[0], Oxyz[3], 0, 0, 255, ss_instance.str() + "z");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "x");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "y");
-		customViewer.viewer->setShapeRenderingProperties(pcl::visualization::PCL_VISUALIZER_LINE_WIDTH, 3, ss_instance.str() + "z");
+		std::getchar();
 	}
-	std::getchar();
 
 	
 	//Prepare to write down the results
@@ -437,7 +461,7 @@ void DescriptorPPF::_3D_Matching()
 	
 	// -------------------------------------------------------- Visualization --------------------------------------------------------
 	tt.tic();
-	if (!customViewer.viewer->wasStopped()) {
+	if (!no_gui_mode && !customViewer.viewer->wasStopped()) {
 		customViewer.viewer->removeAllShapes();
 		customViewer.viewer->removeAllPointClouds();
 

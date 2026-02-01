@@ -37,12 +37,14 @@ private:
 	pcl::console::TicToc tt; // Tictoc for process-time calculation
 	std::mutex mtx;
 	PointCloudType::Ptr latestCloud = PointCloudType::Ptr(new PointCloudType());
+	bool no_gui_mode = false; // Flag for WSL/headless mode
 	
 public:
 	CustomVisualizer customViewer;
 	DescriptorPPF() {}
 	std::string getType();
 	void setModelPath(std::string model_path_);
+	void setNoGuiMode(bool enable) { no_gui_mode = enable; }
 	bool loadModel();
 	bool prepareModelDescriptor();
 	void storeLatestCloud(const PointCloudType::ConstPtr &cloud);

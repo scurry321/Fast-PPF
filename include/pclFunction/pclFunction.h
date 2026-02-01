@@ -68,9 +68,21 @@ class CustomVisualizer
 {
 public:
 	bool ready = true;
+	bool no_gui_mode = false;
 	pcl::visualization::PCLVisualizer::Ptr viewer;
-	CustomVisualizer() :viewer(pcl::visualization::PCLVisualizer::Ptr(new pcl::visualization::PCLVisualizer("3D Viewer"))) { viewer->getRenderWindow()->GlobalWarningDisplayOff(); }
+	CustomVisualizer() { 
+		// Don't create viewer in constructor to avoid X11 issues in WSL
+	}
 	void init();
+	void setNoGuiMode(bool enable) { 
+		no_gui_mode = enable; 
+	}
+	void createViewer() {
+		if (!no_gui_mode && !viewer) {
+			viewer = pcl::visualization::PCLVisualizer::Ptr(new pcl::visualization::PCLVisualizer("3D Viewer"));
+			viewer->getRenderWindow()->GlobalWarningDisplayOff(); 
+		}
+	}
 };
 
 /**

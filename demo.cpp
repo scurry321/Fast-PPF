@@ -12,6 +12,7 @@ int main()
     //Mingyu Li and Koichi Hashimoto 
 	//International Conference on Pattern Recognition (ICPR)
 	DescriptorPPF* descr(new DescriptorPPF());
+	descr->setNoGuiMode(true);  // Enable no-GUI mode for WSL
 	std::cout << "Descriptor type: " << descr->getType() << endl;
 	
 	//Load model
@@ -27,25 +28,19 @@ int main()
     }
 	descr->storeLatestCloud(cloud);
 
-	//We MUST process and visualize from different thread, or the program will crash
-
-	// Start processing from different thread
-	auto _3D_Matching_Lambda = [&descr]() {
+	// Process 3D matching without GUI visualization for WSL compatibility
+	std::cout << "Processing 3D matching (No GUI mode for WSL)..." << std::endl;
+	
+	// Disable visualization initialization to avoid X11 issues
+	try {
 		descr->prepareModelDescriptor();
 		descr->_3D_Matching();
-	};
-	std::thread _3D_Matching_Thread(_3D_Matching_Lambda);
-	std::cout << "Processing Thread Started ... !" << std::endl;
-	
-	// Start visualizing from different thread
-	while (!descr->customViewer.viewer->wasStopped()) {
-		descr->customViewer.viewer->spinOnce(300);
-		std::this_thread::sleep_for(std::chrono::microseconds(300000));
+		std::cout << "3D matching completed successfully!" << std::endl;
+		std::cout << "Note: Visualization disabled for WSL compatibility." << std::endl;
+	} catch (const std::exception& e) {
+		std::cerr << "Error during processing: " << e.what() << std::endl;
+		return -1;
 	}
-	 
-	//Wait for thread to finish before closing the program
-	if (_3D_Matching_Thread.joinable())
-		_3D_Matching_Thread.join();
 
 	return 0;
 

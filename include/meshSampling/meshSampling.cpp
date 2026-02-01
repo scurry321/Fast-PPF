@@ -40,7 +40,7 @@ inline void randPSurface(vtkPolyData * polydata, std::vector<double> * cumulativ
 
 	double A[3], B[3], C[3];
 	vtkIdType npts = 0;
-	vtkIdType *ptIds = nullptr;
+	const vtkIdType *ptIds = nullptr;
 	polydata->GetCellPoints(el, npts, ptIds);
 	polydata->GetPoint(ptIds[0], A);
 	polydata->GetPoint(ptIds[1], B);
@@ -91,7 +91,8 @@ void uniform_sampling(vtkSmartPointer<vtkPolyData> polydata, std::size_t n_sampl
 
 	double p1[3], p2[3], p3[3], totalArea = 0;
 	std::vector<double> cumulativeAreas(cells->GetNumberOfCells(), 0);
-	vtkIdType npts = 0, *ptIds = nullptr;
+	vtkIdType npts = 0;
+	const vtkIdType *ptIds = nullptr;
 	std::size_t cellId = 0;
 	for (cells->InitTraversal(); cells->GetNextCell(npts, ptIds); cellId++)
 	{
